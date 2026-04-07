@@ -1,0 +1,35 @@
+from collections import Counter
+
+corpus = ["I love NLP", "I love Machine Learning", "I enjoy NLP"]
+
+# Tokenize
+tokens = [s.lower().split() for s in corpus]
+
+# Unigrams
+ug = Counter(w for s in tokens for w in s)
+total = sum(ug.values())
+print("Unigram Probabilities:")
+for w, c in ug.items():
+    print(f"  {w}: {c/total:.4f}")
+
+# Bigrams
+bg = Counter((s[i], s[i+1]) for s in tokens for i in range(len(s)-1))
+print("\nBigram Probabilities:")
+for (w1, w2), c in bg.items():
+    print(f"  ({w1}, {w2}): {c/ug[w1]:.4f}")
+
+# Trigrams
+tg = Counter((s[i], s[i+1], s[i+2]) for s in tokens for i in range(len(s)-2))
+print("\nTrigram Probabilities:")
+for (w1, w2, w3), c in tg.items():
+    print(f"  ({w1}, {w2}, {w3}): {c/bg.get((w1,w2), 1):.4f}")
+
+# Sentence Probability
+def sent_prob(sentence):
+    t = sentence.lower().split()
+    p = 1
+    for i in range(len(t)-2):
+        p *= tg.get((t[i], t[i+1], t[i+2]), 0) / bg.get((t[i], t[i+1]), 1)
+    return p
+
+print("\nTrigram Sentence Probability:", sent_prob("I love NLP"))

@@ -1,0 +1,17 @@
+import nltk
+from nltk.stem import WordNetLemmatizer, PorterStemmer
+
+nltk.download('wordnet', quiet=True)
+
+lemmatizer = WordNetLemmatizer()
+stemmer    = PorterStemmer()
+
+words = ["cats", "cacti", "geese", "Giving", "Buying", "Studying"]
+
+print(f"{'Word':<12} {'Lemma (smart)':<16} {'Stem (fast)':<12}")
+print("-" * 40)
+
+for word in words:
+    lemma = lemmatizer.lemmatize(word)
+    stem  = stemmer.stem(word)
+    print(f"{word:<12} {lemma:<16} {stem:<12}")

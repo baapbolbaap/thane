@@ -1,0 +1,28 @@
+G = {'S':[('A','B'),('B','C')],
+   'A':[('B','A'),('a',)],
+   'B':[('C','C'),('b',)],
+   'C':[('A','B'),('a',)]}
+
+w = "baaba"
+n = len(w)
+T = [[set() for _ in range(n)] for _ in range(n)]
+
+# length 1
+for i,c in enumerate(w):
+    for X in G:
+        if (c,) in G[X]:
+            T[i][0].add(X)
+
+# length > 1
+for l in range(2,n+1):
+    for i in range(n-l+1):
+        for k in range(1,l):
+            for X in G:
+                for YZ in G[X]:
+                    if len(YZ)==2 and YZ[0] in T[i][k-1] and YZ[1] in T[i+k][l-k-1]:
+                        T[i][l-1].add(X)
+# bottom-up print
+for l in range(n,0,-1):
+    print(" ".join("{" + ",".join(sorted(T[i][l-1])) + "}" if T[i][l-1] else "∅"
+                   for i in range(n-l+1)))
+print("ACCEPTED" if 'S' in T[0][n-1] else "REJECTED")

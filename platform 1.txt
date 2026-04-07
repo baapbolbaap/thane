@@ -1,0 +1,24 @@
+import nltk
+from nltk.tokenize import word_tokenize
+from nltk.probability import FreqDist
+from nltk.util import ngrams
+
+nltk.download('punkt_tab', quiet=True)  
+
+sample = """The Natural Language Toolkit (NLTK) is a comprehensive Python library designed for 
+Natural Language Processing (NLP) tasks. It provides tools for text processing, such as 
+tokenization, stemming, lemmatization, part-of-speech tagging, parsing, and semantic reasoning.
+NLTK is widely used in text classification, sentiment analysis, chatbots, information retrieval, 
+and linguistic research."""
+
+# Tokenize
+tokens = word_tokenize(sample)
+print(f"Type: {type(tokens)} | Total tokens: {len(tokens)}")
+
+# Top 5 most frequent tokens
+top_5 = FreqDist(tokens).most_common(5)
+print(f"Top 5: {top_5}")
+
+# N-grams (1 through 4)
+for n in range(1, 5):
+    print(f"\n{n}-gram: {list(ngrams(tokens, n))}")

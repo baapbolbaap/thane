@@ -1,0 +1,17 @@
+from collections import Counter
+corpus = [
+    "I love machine learning",
+    "Machine learning is fun",
+    "I live in New York",
+    "New York is a big city",
+    "I like ice cream",
+    "Ice cream is delicious"]
+tokens = [s.lower().split() for s in corpus]
+bg = Counter((s[i], s[i+1]) for s in tokens for i in range(len(s)-1))
+
+threshold = 2
+print("Detected MWEs:")
+for bigram, count in bg.items():
+    if count >= threshold:
+        print(" ".join(bigram))
+

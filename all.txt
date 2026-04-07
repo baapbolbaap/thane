@@ -1,0 +1,319 @@
+===========================================================================================================================================
+Practical 1
+Tokenization and n-gram Model
+===========================================================================================================================================
+The Natural Language Toolkit (NLTK) is a comprehensive Python library designed for Natural Language Processing (NLP) tasks.
+It provides tools for text processing, such as tokenization, stemming, lemmatization, part-of-speech tagging, parsing, and semantic reasoning.
+NLTK is widely used in text classification, sentiment analysis, chatbots, information retrieval, and linguistic research.
+
+import nltk
+from nltk.tokenize import word_tokenize
+from nltk.probability import FreqDist
+from nltk.util import ngrams
+
+nltk.download('punkt_tab', quiet=True)  
+
+sample = """The Natural Language Toolkit (NLTK) is a comprehensive Python library designed for 
+Natural Language Processing (NLP) tasks. It provides tools for text processing, such as 
+tokenization, stemming, lemmatization, part-of-speech tagging, parsing, and semantic reasoning.
+NLTK is widely used in text classification, sentiment analysis, chatbots, information retrieval, 
+and linguistic research."""
+
+# Tokenize
+tokens = word_tokenize(sample)
+print(f"Type: {type(tokens)} | Total tokens: {len(tokens)}")
+
+# Top 5 most frequent tokens
+top_5 = FreqDist(tokens).most_common(5)
+print(f"Top 5: {top_5}")
+
+# N-grams (1 through 4)
+for n in range(1, 5):
+    print(f"\n{n}-gram: {list(ngrams(tokens, n))}")
+
+
+
+
+===========================================================================================================================================
+Practical 2
+Stemming and Lemitization
+Identifying base word using stemming and lemmatization and finding and searching patterns
+===========================================================================================================================================
+Lemmatization is a NLP technique that reduces inflected words to their dictionary base form, known as the lemma.
+By analyzing word structure and context, it ensures the resulting word is accurate (e.g., "better" becomes "good," "running" becomes "run").
+Stemming in NLP is a text preprocessing technique that reduces words to their base or root form (stem) by removing suffixes, such as converting "running," "runs," and "runner" to "run".
+This rule-based process improves efficiency in text mining, search engines, and indexing by grouping related words, though the resulting stem may not always be a valid word.
+
+import nltk
+from nltk.stem import WordNetLemmatizer, PorterStemmer
+
+nltk.download('wordnet', quiet=True)
+
+lemmatizer = WordNetLemmatizer()
+stemmer    = PorterStemmer()
+
+words = ["cats", "cacti", "geese", "Giving", "Buying", "Studying"]
+
+print(f"{'Word':<12} {'Lemma (smart)':<16} {'Stem (fast)':<12}")
+print("-" * 40)
+
+for word in words:
+    lemma = lemmatizer.lemmatize(word)
+    stem  = stemmer.stem(word)
+    print(f"{word:<12} {lemma:<16} {stem:<12}")
+
+
+
+===========================================================================================================================================
+Practical 3
+Applying NER on a given dataset and identifying Parts of Speech from the given paragraph/dataset
+===========================================================================================================================================
+spaCy is an open-source Python library for advanced Natural Language Processing (NLP), designed specifically for building fast, efficient, and production-ready applications. It provides pre-trained statistical models and a robust processing pipeline for various NLP tasks.
+Key Features
+Speed and Efficiency: ideal for processing large text volumes
+Production-Ready
+Deep Learning Integration: It supports deep learning workflows and integration with popular frameworks like PyTorch and TensorFlow, including the use of transformer models like BERT.
+Built-in Visualizers: spaCy includes built-in visualizers, displaCy and displaCyENT, to help visualize dependency parses and named entities directly in a browser or Jupyter notebook.
+Extensibility: Users can easily add custom components to the processing pipeline and tailor it to specific needs. 
+
+
+import spacy
+from spacy.matcher import Matcher
+
+nlp = spacy.load('en_core_web_sm')
+
+# --- 1. POS Tagging ---
+doc = nlp("This is python!")
+for token in doc:
+    print(token.i, token.text, token.pos_)
+
+# --- 2. Named Entity Recognition (NER) ---
+doc = nlp("Joy doesn't share lunch. He bought a U.K. Startup for $2 million")
+for ent in doc.ents:
+    print(ent.text, ent.label_)
+
+# --- 3. Matcher (FIFA pattern) ---
+doc = nlp("2018 FIFA world cup : France won!!!")
+matcher = Matcher(nlp.vocab)
+matcher.add('FIFA_PATTERN', [[{'IS_DIGIT': True}, {'LOWER': 'fifa'}, {'LOWER': 'world'}, {'LOWER': 'cup'}]])
+for _, start, end in matcher(doc):
+    print(doc[start:end])
+
+# --- 4. Matcher (multiple patterns) ---
+doc = nlp("On October 23, Apple CEO Tim Cook unveiled the new iPad Mini, fourth generation iPad with Retina display, new iMac, and the 13-inch MacBook Pro with Retina display.")
+matcher = Matcher(nlp.vocab)  # fresh matcher — old patterns cleared
+for label, word in [('IPAD','ipad'), ('APPLE','apple'), ('IMAC','imac')]:
+    matcher.add(label, [[{'LOWER': word}]])
+for match_id, start, end in matcher(doc):
+    print(doc[start:end], "found at", [start, end])
+
+
+
+
+===========================================================================================================================================
+Practical 4
+Applying Naive Bayes Algorithm for classification on the given dataset
+===========================================================================================================================================
+What is Naive Bayes?
+Naive Bayes is a supervised machine learning algorithm used for classification tasks. It is based on Bayes' Theorem, which calculates the probability of a class given a set of input features. The "naive" part comes from its core assumption — it treats every feature (word) as completely independent of every other feature, which is rarely true in real language, but still works well in practice.
+It is one of the simplest and fastest classification algorithms, making it a popular choice for text-related tasks.
+
+import pandas as pd, re, nltk
+from nltk.corpus import stopwords
+from nltk.stem.porter import PorterStemmer
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import GaussianNB
+from sklearn.metrics import confusion_matrix
+
+nltk.download('stopwords')
+
+# 1. Dataset
+dataset = pd.DataFrame([
+    ["I liked the movie", "positive"],
+    ["It's a good movie. Nice story", "positive"],
+    ["Hero's acting is bad but heroine looks good", "positive"],
+    ["Overall nice movie", "positive"],
+    ["Nice songs. But sadly boring ending.", "negative"],
+    ["sad movie, boring movie", "negative"]
+], columns=["Text", "Reviews"])
+
+# 2. Preprocessing
+ps, stop_words = PorterStemmer(), set(stopwords.words('english'))
+
+def preprocess(text):
+    text = re.sub('[^a-zA-Z]', ' ', text).lower().split()
+    return ' '.join(ps.stem(w) for w in text if w not in stop_words)
+
+corpus = [preprocess(t) for t in dataset['Text']]
+
+# 3. Vectorize + Split + Train + Predict + Evaluate
+x, y = CountVectorizer().fit_transform(corpus).toarray(), dataset['Reviews'].values
+X_train, X_test, y_train, y_test = train_test_split(x, y, test_size=0.25, random_state=0)
+classifier = GaussianNB()
+classifier.fit(X_train, y_train)
+print(confusion_matrix(y_test, classifier.predict(X_test)))
+
+
+===========================================================================================================================================
+Practical 5
+Applying CYK algorithm for parsing a string for a given grammar
+===========================================================================================================================================
+CYK (Cocke-Younger-Kasami) is a parsing algorithm used to determine whether a given string belongs to a particular Context-Free Grammar (CFG). It was developed independently by John Cocke, Daniel Younger, and Tadao Kasami. The algorithm answers one fundamental question — "Can this string be generated by this grammar?" — and returns either ACCEPTED or REJECTED.
+
+G = {'S':[('A','B'),('B','C')],
+   'A':[('B','A'),('a',)],
+   'B':[('C','C'),('b',)],
+   'C':[('A','B'),('a',)]}
+
+w = "baaba"
+n = len(w)
+T = [[set() for _ in range(n)] for _ in range(n)]
+
+# length 1
+for i,c in enumerate(w):
+    for X in G:
+        if (c,) in G[X]:
+            T[i][0].add(X)
+
+# length > 1
+for l in range(2,n+1):
+    for i in range(n-l+1):
+        for k in range(1,l):
+            for X in G:
+                for YZ in G[X]:
+                    if len(YZ)==2 and YZ[0] in T[i][k-1] and YZ[1] in T[i+k][l-k-1]:
+                        T[i][l-1].add(X)
+# bottom-up print
+for l in range(n,0,-1):
+    print(" ".join("{" + ",".join(sorted(T[i][l-1])) + "}" if T[i][l-1] else "∅"
+                   for i in range(n-l+1)))
+print("ACCEPTED" if 'S' in T[0][n-1] else "REJECTED")
+
+
+===========================================================================================================================================
+Practical 6
+N-Gram Language Models (Unigram and Bigram)
+===========================================================================================================================================
+What is an N-Gram Model?
+An N-Gram model is a probabilistic language model that predicts the likelihood of a word based on the previous N-1 words. It is one of the foundational concepts in Natural Language Processing. The core idea is simple — words in a sentence do not appear randomly; they follow statistical patterns that can be learned from a corpus.
+A Unigram (N=1) looks at each word in isolation, with no context from surrounding words
+A Bigram (N=2) looks at pairs of consecutive words, using the previous word as context
+Higher-order N-grams like Trigram (N=3) consider more context but require significantly more data
+
+
+from collections import Counter
+
+corpus = ["I love NLP", "I love Machine Learning", "I enjoy NLP"]
+
+# Tokenize
+tokens = [s.lower().split() for s in corpus]
+
+# Unigrams
+ug = Counter(w for s in tokens for w in s)
+total = sum(ug.values())
+print("Unigram Probabilities:")
+for w, c in ug.items():
+    print(f"  {w}: {c/total:.4f}")
+
+# Bigrams
+bg = Counter((s[i], s[i+1]) for s in tokens for i in range(len(s)-1))
+print("\nBigram Probabilities:")
+for (w1, w2), c in bg.items():
+    print(f"  ({w1}, {w2}): {c/ug[w1]:.4f}")
+
+# Trigrams
+tg = Counter((s[i], s[i+1], s[i+2]) for s in tokens for i in range(len(s)-2))
+print("\nTrigram Probabilities:")
+for (w1, w2, w3), c in tg.items():
+    print(f"  ({w1}, {w2}, {w3}): {c/bg.get((w1,w2), 1):.4f}")
+
+# Sentence Probability
+def sent_prob(sentence):
+    t = sentence.lower().split()
+    p = 1
+    for i in range(len(t)-2):
+        p *= tg.get((t[i], t[i+1], t[i+2]), 0) / bg.get((t[i], t[i+1]), 1)
+    return p
+
+print("\nTrigram Sentence Probability:", sent_prob("I love NLP"))
+
+
+
+===========================================================================================================================================
+Practical 7
+Sentiment Analysis using TF-IDF and Naive Bayes
+===========================================================================================================================================
+What is Sentiment Analysis?
+Sentiment Analysis is a text classification task that identifies and categorizes the emotional tone behind a piece of text — most commonly as positive, negative, or neutral. It is one of the most widely applied NLP techniques in the real world, used to automatically understand opinions at scale without manually reading every review or comment.
+In this code, the goal is to train a model that can look at a sentence it has never seen before and correctly predict whether the sentiment is positive or negative.
+What is TF-IDF?
+Before any machine learning model can work with text, the text must be converted into numbers. TF-IDF (Term Frequency — Inverse Document Frequency) is a numerical representation technique that assigns a weight to each word based on two factors:
+Term Frequency (TF) — how often a word appears in a specific document. Words that appear more frequently get a higher score.
+Inverse Document Frequency (IDF) — how common or rare a word is across all documents. Words that appear in almost every document (like "the", "is") get a lower score because they are not useful for distinguishing between documents.
+The final TF-IDF score rewards words that are frequent in a specific document but rare across the overall corpus — these are the words that actually carry meaning and help differentiate one document from another.
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, classification_report
+
+docs = [
+    "I love this product, it is amazing",
+    "This is the worst experience ever",
+    "Absolutely fantastic service",
+    "I am very disappointed with this item",
+    "Great quality and fast delivery",
+    "Terrible product, not recommended"
+]
+labels = [1, 0, 1, 0, 1, 0]
+
+# TF-IDF Vectorization
+vec = TfidfVectorizer(stop_words='english')
+X = vec.fit_transform(docs)
+
+# Split, Train, Predict
+X_train, X_test, y_train, y_test = train_test_split(X, labels, test_size=0.3, random_state=42)
+model = MultinomialNB()
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+
+# Evaluate
+print("Accuracy:", accuracy_score(y_test, y_pred))
+print(classification_report(y_test, y_pred, zero_division=0))
+
+# Predict new sentence
+new = vec.transform(["The product is excellent and I love it"])
+print("Sentiment:", "Positive" if model.predict(new)[0] == 1 else "Negative")
+
+
+
+===========================================================================================================================================
+Practical 8
+Multi-Word Expression (MWE) Detection using N-Grams
+===========================================================================================================================================
+What is a Multi-Word Expression?
+A Multi-Word Expression (MWE) is a sequence of two or more words that frequently appear together and function as a single meaningful unit. The key idea is that some word combinations carry a meaning that cannot be fully understood by looking at each word individually.
+For example:
+"New York" — two separate common words, but together they refer to a specific place
+"ice cream" — "ice" and "cream" individually mean something different from "ice cream" as a combined concept
+"machine learning" — neither "machine" nor "learning" alone conveys the meaning of the combined term
+Identifying MWEs is important because treating them as separate words can cause a model to misunderstand the actual meaning of text.
+
+from collections import Counter
+corpus = [
+    "I love machine learning",
+    "Machine learning is fun",
+    "I live in New York",
+    "New York is a big city",
+    "I like ice cream",
+    "Ice cream is delicious"]
+tokens = [s.lower().split() for s in corpus]
+bg = Counter((s[i], s[i+1]) for s in tokens for i in range(len(s)-1))
+
+threshold = 2
+print("Detected MWEs:")
+for bigram, count in bg.items():
+    if count >= threshold:
+        print(" ".join(bigram))
+

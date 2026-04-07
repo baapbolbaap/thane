@@ -1,0 +1,35 @@
+import pandas as pd, re, nltk
+from nltk.corpus import stopwords
+from nltk.stem.porter import PorterStemmer
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import GaussianNB
+from sklearn.metrics import confusion_matrix
+
+nltk.download('stopwords')
+
+# 1. Dataset
+dataset = pd.DataFrame([
+    ["I liked the movie", "positive"],
+    ["It's a good movie. Nice story", "positive"],
+    ["Hero's acting is bad but heroine looks good", "positive"],
+    ["Overall nice movie", "positive"],
+    ["Nice songs. But sadly boring ending.", "negative"],
+    ["sad movie, boring movie", "negative"]
+], columns=["Text", "Reviews"])
+
+# 2. Preprocessing
+ps, stop_words = PorterStemmer(), set(stopwords.words('english'))
+
+def preprocess(text):
+    text = re.sub('[^a-zA-Z]', ' ', text).lower().split()
+    return ' '.join(ps.stem(w) for w in text if w not in stop_words)
+
+corpus = [preprocess(t) for t in dataset['Text']]
+
+# 3. Vectorize + Split + Train + Predict + Evaluate
+x, y = CountVectorizer().fit_transform(corpus).toarray(), dataset['Reviews'].values
+X_train, X_test, y_train, y_test = train_test_split(x, y, test_size=0.25, random_state=0)
+classifier = GaussianNB()
+classifier.fit(X_train, y_train)
+print(confusion_matrix(y_test, classifier.predict(X_test)))
